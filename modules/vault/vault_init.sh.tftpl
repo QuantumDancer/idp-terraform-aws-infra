@@ -1,0 +1,231 @@
+#!/bin/bash
+
+######################
+# Prepare mount point
+######################
+
+# On first use, the volume is not yet formatted
+# Only format on first use, otherwise we lose data
+if file -s /dev/nvme1n1 | grep -q ": data$"; then
+    mkfs -t xfs /dev/nvme1n1
+fi
+
+mkdir -p /opt/vault
+UUID_VALUE=$(blkid -s UUID -o value /dev/nvme1n1)
+echo "UUID=$UUID_VALUE /opt/vault xfs defaults,nofail 0 2" | tee -a /etc/fstab
+mount -a
+
+################
+# Install vault
+################
+
+dnf update -y
+dnf install -y dnf-utils shadow-utils
+dnf config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+dnf install -y vault
+
+############################
+# Get metadata from AWS API
+############################
+
+TOKEN=$(curl -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+AWS_REGION=$(curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/region)
+PRIVATE_IP=$(curl -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4)
+CERTBOT_CLOUDFLARE_TOKEN=$(aws secretsmanager get-secret-value --region "$AWS_REGION" --secret-id "${cloudflare_secret_arn}" --query SecretString --output text)
+
+################################
+# Install and configure Certbot
+################################
+
+# Installation
+# While AL2023 provides the python3-certbot package, it does not provide python3-certbot-dns-cloudflare
+# Therefore, we need to install it via pip
+dnf install -y python3-pip python3-wheel
+pip3 install certbot certbot-dns-cloudflare
+
+# Configure credentials for Cloudflare
+mkdir -p /root/.secrets/certbot
+echo "dns_cloudflare_api_token = $CERTBOT_CLOUDFLARE_TOKEN" >/root/.secrets/certbot/cloudflare.ini
+chmod 700 /root/.secrets/certbot
+chmod 600 /root/.secrets/certbot/cloudflare.ini
+
+# Configure deployment hook for vault
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+chmod 755 /etc/letsencrypt/renewal-hooks/deploy
+cat >/etc/letsencrypt/renewal-hooks/deploy/vault-deploy.sh <<'EOF'
+#!/bin/bash
+
+# Certbot deploy hook for HashiCorp Vault
+# This script is called by certbot after certificate renewal
+# It processes all renewed certificates for HashiCorp Vault
+
+set -e
+
+VAULT_CERT_DIR="/opt/vault/tls"
+LETSENCRYPT_LIVE_DIR="/etc/letsencrypt/live"
+
+# Get list of renewed domains from environment variable
+if [ -n "$RENEWED_DOMAINS" ]; then
+    echo "Processing renewed certificates for domains: $RENEWED_DOMAINS"
+
+    # Process each renewed domain
+    for domain in $RENEWED_DOMAINS; do
+        echo "Processing certificate for $domain"
+
+        # Check if certificate files exist
+        if [ -f "$LETSENCRYPT_LIVE_DIR/$domain/fullchain.pem" ] && [ -f "$LETSENCRYPT_LIVE_DIR/$domain/privkey.pem" ]; then
+            # Copy certificates to VAULT_CERT_DIR
+            /bin/cp "$LETSENCRYPT_LIVE_DIR/$domain/fullchain.pem" "$VAULT_CERT_DIR/tls.crt"
+            /bin/cp "$LETSENCRYPT_LIVE_DIR/$domain/privkey.pem" "$VAULT_CERT_DIR/tls.key"
+
+            # Set proper permissions and ownership
+            chmod 644 "$VAULT_CERT_DIR/tls.crt"
+            chmod 600 "$VAULT_CERT_DIR/tls.key"
+            chown vault:vault "$VAULT_CERT_DIR/tls.crt"
+            chown vault:vault "$VAULT_CERT_DIR/tls.key"
+
+            echo "Certificate processed for $domain"
+        else
+            echo "Warning: Certificate files not found for $domain"
+        fi
+    done
+
+    # Reload HashiCorp Vault once for all renewed certificates
+    if systemctl is-active --quiet vault; then
+        systemctl restart vault
+        echo "HashiCorp Vault restarted successfully"
+    else
+        echo "Warning: HashiCorp Vault is not running, skipping reload"
+    fi
+else
+    echo "No renewed domains found"
+fi
+EOF
+chmod 755 /etc/letsencrypt/renewal-hooks/deploy/vault-deploy.sh
+
+# Request certificate
+certbot certonly -n --agree-tos \
+    --email "${certbot_letsencrypt_email}" \
+    --dns-cloudflare \
+    --dns-cloudflare-credentials /root/.secrets/certbot/cloudflare.ini \
+    --dns-cloudflare-propagation-seconds 30 \
+    -d "vault-${vault_id}.${domain_name}"
+
+# Deployment hook only runs for renewals, so we need to manually copy over the certificate files after requesting the certificate for the first time
+cp /etc/letsencrypt/live/vault-${vault_id}.${domain_name}/fullchain.pem /opt/vault/tls/tls.crt
+cp /etc/letsencrypt/live/vault-${vault_id}.${domain_name}/privkey.pem /opt/vault/tls/tls.key
+chmod 644 /opt/vault/tls/tls.crt
+chmod 600 /opt/vault/tls/tls.key
+chown vault:vault /opt/vault/tls/tls.crt
+chown vault:vault /opt/vault/tls/tls.key
+
+# Set up renewal timer
+
+cat >/etc/systemd/system/certbot-renewal.service <<EOF
+[Unit]
+Description=Certbot Renewal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/certbot renew --quiet
+User=root
+EOF
+
+cat >/etc/systemd/system/certbot-renewal.timer <<EOF
+
+[Unit]
+Description=Run certbot renewal at scheduled times
+Requires=certbot-renewal.service
+
+[Timer]
+OnCalendar=*-*-* 00:00:00
+OnCalendar=*-*-* 12:00:00
+RandomizedDelaySec=3600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now certbot-renewal.timer
+
+##################
+# Configure vault
+##################
+
+cat >/etc/vault.d/vault.hcl <<EOF
+# Full configuration options can be found at https://developer.hashicorp.com/vault/docs/configuration
+
+ui = true
+
+api_addr     = "https://${lb_dns_name}"
+cluster_addr = "https://vault-${vault_id}.${domain_name}:8201"
+
+# We don't have any swap, so we can disable mlock
+disable_mlock = true
+
+storage "raft" {
+  path    = "/opt/vault/data"
+  node_id = "vault-${vault_id}.${domain_name}"
+}
+
+# HTTPS listener
+listener "tcp" {
+  address       = "0.0.0.0:8200"
+  tls_cert_file = "/opt/vault/tls/tls.crt"
+  tls_key_file  = "/opt/vault/tls/tls.key"
+}
+
+seal "awskms" {
+  region     = "$AWS_REGION"
+  kms_key_id = "${kms_key_id}"
+}
+EOF
+
+chmod 644 /etc/vault.d/vault.hcl
+
+#############################
+# Start and initialize vault
+#############################
+
+export VAULT_ADDR="https://vault-${vault_id}.${domain_name}:8200"
+
+systemctl enable --now vault
+
+%{if vault_id == "1"}
+# Ensure vault is fully started
+sleep 10
+
+# Check if Vault is already initialized.
+# Exit codes:
+#  - 0: already initialized
+#  - 1: error
+#  - 2: not initialized
+# TODO: Run init check against LB, in case this instance does not have any data, but others have
+vault operator init -status
+init_status=$?
+
+if [ $init_status -eq 2 ]; then
+    vault operator init -format="json" >/root/vault-init.txt
+fi
+%{ else }
+# Non-leader nodes: wait for leader to be initialized, then join the Raft cluster
+LEADER_ADDR="https://vault-1.${domain_name}:8200"
+
+# Wait for the leader to be initialized
+echo "Waiting for Vault leader to be initialized..."
+for i in {1..60}; do
+    # Check if leader is initialized
+    http_code=$(curl -s -o /dev/null -w "%%{http_code}" -k "$LEADER_ADDR/v1/sys/health?standbycode=200")
+    if [ "$http_code" = "200" ]; then
+        echo "Leader is ready, joining Raft cluster..."
+        vault operator raft join "$LEADER_ADDR"
+        break
+    fi
+    echo "Leader not ready yet (HTTP $http_code), retrying in 10s..."
+    sleep 10
+done
+%{ endif }

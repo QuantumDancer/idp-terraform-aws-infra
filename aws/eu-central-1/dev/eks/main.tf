@@ -8,7 +8,7 @@ module "kubernetes" {
   subnet_ids         = local.subnet_ids
 
   # Limit access to public EKS endpoint to my current public IP address
-  endpoint_public_access_cidrs = ["${chomp(data.http.my_public_ip.response_body)}/32"]
+  endpoint_public_access_cidrs = [local.my_public_ip_cidr]
 
   providers = {
     aws.ecr = aws.ecr
