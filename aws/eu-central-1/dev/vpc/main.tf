@@ -4,7 +4,7 @@ module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"
   version = "6.5.1"
 
-  name = "idp-eks"
+  name = "idp"
   cidr = local.vpc_cidr
 
   azs             = local.azs
@@ -21,6 +21,6 @@ module "vpc" {
   private_subnet_tags = {
     "kubernetes.io/role/internal-elb" = 1
     # Tags subnets for Karpenter auto-discovery
-    "karpenter.sh/discovery" = "idp-dev"
+    "karpenter.sh/discovery" = "idp"
   }
 }
