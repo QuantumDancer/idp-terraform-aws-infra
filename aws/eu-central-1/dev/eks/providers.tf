@@ -38,16 +38,3 @@ provider "helm" {
     }
   }
 }
-
-provider "kubernetes" {
-  host                   = module.kubernetes.cluster_endpoint
-  cluster_ca_certificate = base64decode(module.kubernetes.cluster_certificate_authority_data)
-
-  # This requires the awscli to be installed locally where Terraform is executed
-  exec {
-    api_version = "client.authentication.k8s.io/v1beta1"
-    command     = "aws"
-    args        = ["eks", "get-token", "--cluster-name", local.cluster_name]
-  }
-}
-
