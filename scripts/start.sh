@@ -16,4 +16,5 @@ ENVIRONMENT=${1:-dev}
 source .env
 AWS_PROFILE="idp-${ENVIRONMENT}-platform"
 start_component "aws" "eu-central-1" "$ENVIRONMENT" "vpc"
+start_component "aws" "eu-central-1" "$ENVIRONMENT" "vault"
 start_component "aws" "eu-central-1" "$ENVIRONMENT" "eks"

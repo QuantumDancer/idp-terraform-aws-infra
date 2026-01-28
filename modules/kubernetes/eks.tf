@@ -17,7 +17,7 @@ module "eks" {
 
   access_entries = {
     platform_engineer = {
-      # TODOM Get ARN dynamically
+      # TODO: Get ARN dynamically
       principal_arn = "arn:aws:iam::${var.account_id}:role/aws-reserved/sso.amazonaws.com/eu-central-1/AWSReservedSSO_PlatformEngineer_eb3d205903a54290"
       policy_associations = {
         admin = {

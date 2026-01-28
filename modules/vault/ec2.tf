@@ -35,8 +35,10 @@ resource "aws_security_group" "ec2" {
   vpc_id      = var.vpc_id
 }
 
-# Allow internet access for installation and updates
+# Allow internet access for installation, updates, and TLS certificates via certbot
+# trivy:ignore:AVD-AWS-0104 (CRITICAL): Security group rule allows unrestricted egress to any IP address.
 resource "aws_vpc_security_group_egress_rule" "ec2_internet_access" {
+  description       = "Allow outbound access"
   security_group_id = aws_security_group.ec2.id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
@@ -154,6 +156,7 @@ resource "aws_instance" "this" {
 
 # Vault data is kept on a separate EBS volume not tied to the lifecycle of the EC2 instances.
 # This allows for replacement of the EC2 instance without losing data
+# trivy:ignore:AVD-AWS-0027 (LOW): EBS volume does not use a customer-managed KMS key.
 resource "aws_ebs_volume" "vault_data" {
   for_each = local.vault_nodes
 

@@ -1,3 +1,8 @@
+# Note on deletion_window_in_days:
+# Here, the minimum value of 7 is chosen, as this is a personal project.
+# A value of 0 for immediate deletion is not supported here.
+# In the real world, non-prod environments could have this between 7 and 14 days,
+# while for production the maximum of 30 days should be used.
 resource "aws_kms_key" "this" {
   description             = "Vault auto-unseal key"
   deletion_window_in_days = 7

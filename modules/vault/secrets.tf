@@ -1,3 +1,8 @@
+# Note on recovery_window_in_days:
+# The value 0 is chosen so that I can delete the secret at any time, as this is a personal project.
+# In the real world, non-prod environments could have this between 7 and 14 days,
+# while for production the maximum of 30 days should be used.
+# trivy:ignore:AVD-AWS-0098 (LOW): Secret explicitly uses the default key.
 resource "aws_secretsmanager_secret" "cloudflare_token" {
   name_prefix             = "vault-certbot-cloudflare-"
   description             = "Cloudflare API token for Vault certificate management"
