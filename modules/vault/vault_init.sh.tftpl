@@ -218,7 +218,15 @@ vault operator init -status
 init_status=$?
 
 if [ $init_status -eq 2 ]; then
-    vault operator init -format="json" >/root/vault-init.txt
+    # WARNING: In a production setting with strict security, vault should probably initialized by hand
+    # and the root token should not be stored in AWS Secrets Manager.
+    # For further security, the root token should be encrypted with a pgp key.
+    # Similarly, recovery keys should be encrypted with pgp keys of the recovery key holders.
+    # See https://developer.hashicorp.com/vault/docs/commands/operator/init
+    INIT_OUTPUT=$(vault operator init -format="json")
+    echo "$INIT_OUTPUT" >/root/vault-init.txt
+    ROOT_TOKEN=$(echo "$INIT_OUTPUT" | jq -r '.root_token')
+    aws secretsmanager put-secret-value --region "$AWS_REGION" --secret-id "${vault_root_token_secret_arn}" --secret-string "$ROOT_TOKEN"
 fi
 %{ else }
 # Non-leader nodes: wait for leader to be initialized, then join the Raft cluster

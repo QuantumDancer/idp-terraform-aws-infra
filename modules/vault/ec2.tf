@@ -140,13 +140,14 @@ resource "aws_instance" "this" {
   }
 
   user_data = templatefile("${path.module}/vault_init.sh.tftpl", {
-    vault_id                  = each.key
-    kms_key_id                = aws_kms_key.this.id
-    lb_dns_name               = cloudflare_dns_record.this.name
-    leader_ip                 = local.leader_ip
-    domain_name               = var.domain_name
-    cloudflare_secret_arn     = aws_secretsmanager_secret.cloudflare_token.arn
-    certbot_letsencrypt_email = var.certbot_letsencrypt_email
+    vault_id                    = each.key
+    kms_key_id                  = aws_kms_key.this.id
+    lb_dns_name                 = cloudflare_dns_record.this.name
+    leader_ip                   = local.leader_ip
+    domain_name                 = var.domain_name
+    cloudflare_secret_arn       = aws_secretsmanager_secret.cloudflare_token.arn
+    certbot_letsencrypt_email   = var.certbot_letsencrypt_email
+    vault_root_token_secret_arn = aws_secretsmanager_secret.vault_root_token.arn
   })
 
   tags = {
