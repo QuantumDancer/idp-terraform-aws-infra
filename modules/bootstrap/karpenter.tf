@@ -83,7 +83,14 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
               key      = "kubernetes.io/arch"
               operator = "In"
               values   = ["arm64"]
-            }
+            },
+            # Minimum 2GB RAM to avoid memory pressure from DaemonSets
+            {
+              key      = "karpenter.k8s.aws/instance-memory"
+              operator = "Gt"
+              values   = ["2048"]
+            },
+
           ]
         }
       }

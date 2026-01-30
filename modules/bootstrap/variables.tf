@@ -7,3 +7,8 @@ variable "cluster_name" {
   description = "Name of the EKS cluster"
   type        = string
 }
+
+variable "argocd_url" {
+  description = "Public URL where ArgoCD will be accessible"
+  type        = string
+}
