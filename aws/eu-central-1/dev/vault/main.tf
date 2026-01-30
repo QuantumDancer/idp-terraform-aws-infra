@@ -1,6 +1,7 @@
 module "vault" {
   source = "../../../../modules/vault"
 
+  account_id                = var.account_id
   domain_name               = local.domain_name
   cloudflare_api_token      = var.cloudflare_api_token
   cloudflare_zone_id        = var.cloudflare_zone_id

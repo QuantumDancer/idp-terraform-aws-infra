@@ -225,8 +225,24 @@ if [ $init_status -eq 2 ]; then
     # See https://developer.hashicorp.com/vault/docs/commands/operator/init
     INIT_OUTPUT=$(vault operator init -format="json")
     echo "$INIT_OUTPUT" >/root/vault-init.txt
-    ROOT_TOKEN=$(echo "$INIT_OUTPUT" | jq -r '.root_token')
-    aws secretsmanager put-secret-value --region "$AWS_REGION" --secret-id "${vault_root_token_secret_arn}" --secret-string "$ROOT_TOKEN"
+    export VAULT_TOKEN=$(echo "$INIT_OUTPUT" | jq -r '.root_token')
+    aws secretsmanager put-secret-value --region "$AWS_REGION" --secret-id "${vault_root_token_secret_arn}" --secret-string "$VAULT_TOKEN"
+
+    # Bootstrap AWS IAM auth for Terraform provisioning
+    vault auth enable aws
+    vault policy write terraform-admin - <<'EOF'
+# Full admin policy for Terraform provisioning
+path "*" {
+  capabilities = ["create", "read", "update", "delete", "list", "sudo"]
+}
+EOF
+    vault write auth/aws/role/terraform-admin \
+        auth_type=iam \
+        bound_iam_principal_arn="arn:aws:iam::${account_id}:role/TerraformExecutionRole" \
+        policies=terraform-admin \
+        token_ttl=1h \
+        token_max_ttl=4h
+    unset VAULT_TOKEN
 fi
 %{ else }
 # Non-leader nodes: wait for leader to be initialized, then join the Raft cluster

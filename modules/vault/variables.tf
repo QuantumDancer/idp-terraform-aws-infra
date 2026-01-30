@@ -1,3 +1,8 @@
+variable "account_id" {
+  description = "ID of the AWS Account"
+  type        = string
+}
+
 variable "vpc_id" {
   description = "ID of the VPC where HashiCorp Vault be provisioned."
   type        = string

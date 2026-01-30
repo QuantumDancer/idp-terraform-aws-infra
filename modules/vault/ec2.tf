@@ -148,6 +148,7 @@ resource "aws_instance" "this" {
     cloudflare_secret_arn       = aws_secretsmanager_secret.cloudflare_token.arn
     certbot_letsencrypt_email   = var.certbot_letsencrypt_email
     vault_root_token_secret_arn = aws_secretsmanager_secret.vault_root_token.arn
+    account_id                  = var.account_id
   })
 
   tags = {
