@@ -1,7 +1,3 @@
-locals {
-  namespace = "argocd"
-}
-
 resource "helm_release" "argocd" {
   upgrade_install  = true
   name             = "argocd"

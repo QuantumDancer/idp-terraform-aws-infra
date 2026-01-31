@@ -91,16 +91,6 @@ resource "aws_vpc_security_group_ingress_rule" "lb_tls" {
   to_port           = 443
 }
 
-# # TODO: Remove - vault is not using the LB during initial raft join
-# resource "aws_vpc_security_group_ingress_rule" "lb_vault_cluster" {
-#   description                  = "Allow access from HashiCorp Vault nodes"
-#   security_group_id            = aws_security_group.lb.id
-#   referenced_security_group_id = aws_security_group.ec2.id
-#   ip_protocol                  = "tcp"
-#   from_port                    = 443
-#   to_port                      = 443
-# }
-
 resource "aws_vpc_security_group_egress_rule" "lb_vault_cluster" {
   description                  = "Allow access to cluster port of HashiCorp Vault nodes"
   security_group_id            = aws_security_group.lb.id

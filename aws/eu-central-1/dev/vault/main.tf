@@ -13,5 +13,8 @@ module "vault" {
   private_subnet_cidrs = local.private_subnet_cidr_blocks
   public_subnet_ids    = local.public_subnet_ids
 
-  lb_public_access_cidrs = [local.my_public_ip_cidr]
+  # Kubernetes traffic to Vault is going via the NAT gateway.
+  # This is not optimal and should be improved in the future,
+  # so that traffic stays inside the VPC.
+  lb_public_access_cidrs = concat([local.my_public_ip_cidr], [for ip in local.nat_gateway_ips : "${ip}/32"])
 }

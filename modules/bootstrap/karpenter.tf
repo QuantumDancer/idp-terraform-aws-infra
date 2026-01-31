@@ -61,7 +61,7 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
               key      = "karpenter.k8s.aws/instance-cpu"
               operator = "In"
               # values   = ["4", "8", "16", "32"]
-              values = ["1", "2", "4", "8"]
+              values = ["1", "2", "4", "8", "16"]
             },
             {
               key      = "karpenter.k8s.aws/instance-hypervisor"
@@ -96,7 +96,7 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
       }
       limits = {
         # cpu = "1000"
-        cpu = "20"
+        cpu = "100"
       }
       disruption = {
         consolidationPolicy = "WhenEmptyOrUnderutilized"

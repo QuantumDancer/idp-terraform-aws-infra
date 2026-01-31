@@ -8,6 +8,7 @@ locals {
   private_subnet_ids         = try(data.terraform_remote_state.vpc.outputs.private_subnets, ["not-ready-yet", "not-ready-yet", "not-ready-yet"])
   private_subnet_cidr_blocks = try(data.terraform_remote_state.vpc.outputs.private_subnets_cidr_blocks, ["10.0.0.0/20", "10.0.16.0/20", "10.0.32.0/20"])
   public_subnet_ids          = try(data.terraform_remote_state.vpc.outputs.public_subnets, ["not-ready-yet", "not-ready-yet", "not-ready-yet"])
+  nat_gateway_ips            = try(data.terraform_remote_state.vpc.outputs.nat_gateway_ips, ["not-ready-yet"])
 
   my_public_ip_cidr = "${chomp(data.http.my_public_ip.response_body)}/32"
 }

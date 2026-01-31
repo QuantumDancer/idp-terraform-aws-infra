@@ -23,7 +23,7 @@ output "public_subnets" {
   value       = module.vpc.public_subnets
 }
 
-output "nat_gateway_ip" {
-  description = "List of public subnet IDs"
-  value       = module.vpc.natgw_ids
+output "nat_gateway_ips" {
+  description = "List of public IPs of the NAT gateway"
+  value       = module.vpc.nat_public_ips
 }
