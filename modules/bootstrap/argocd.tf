@@ -14,6 +14,16 @@ resource "helm_release" "argocd" {
   ]
 
   depends_on = [
-    kubernetes_manifest.karpenter_node_pool
+    time_sleep.argocd_wait_after_delete
+  ]
+}
+
+# Give ArgoCD some time to clean up after itself before the Karpenter NodePool and StorageClass are deleted.
+resource "time_sleep" "argocd_wait_after_delete" {
+  destroy_duration = "1m"
+
+  depends_on = [
+    kubernetes_manifest.karpenter_node_pool,
+    kubernetes_storage_class_v1.gp3
   ]
 }
