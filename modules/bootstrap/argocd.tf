@@ -3,7 +3,7 @@ resource "helm_release" "argocd" {
   name             = "argocd"
   repository       = "https://argoproj.github.io/argo-helm"
   chart            = "argo-cd"
-  version          = "9.2.2" # renovate: github-releases=argoproj/argo-cd
+  version          = "9.3.7" # renovate: github-releases=argoproj/argo-cd
   namespace        = local.namespace
   create_namespace = true
 
