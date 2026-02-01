@@ -2,6 +2,8 @@ applications:
   platform-root-app:
     namespace: ${namespace}
     project: default
+    finalizers:
+      - resources-finalizer.argocd.argoproj.io
     source:
       repoURL: ${repo_url}
       targetRevision: ${target_revision}
