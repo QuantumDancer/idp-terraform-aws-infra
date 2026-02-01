@@ -24,3 +24,25 @@ resource "vault_kv_secret_v2" "cert_manager_cloudflare_api_token" {
     }
   )
 }
+
+resource "vault_kv_secret_v2" "grafana_admin_user" {
+  mount = vault_mount.secrets.path
+  name  = "idp/platform/observability/grafana"
+  data_json = jsonencode(
+    {
+      admin-user     = var.grafana_admin_user,
+      admin-password = var.grafana_admin_password,
+    }
+  )
+}
+
+resource "vault_kv_secret_v2" "grafana_database" {
+  mount = vault_mount.secrets.path
+  name  = "idp/platform/observability/grafana-database"
+  data_json = jsonencode(
+    {
+      username = var.grafana_database_username,
+      password = var.grafana_database_password,
+    }
+  )
+}

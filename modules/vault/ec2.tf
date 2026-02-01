@@ -182,3 +182,8 @@ resource "aws_volume_attachment" "vault_data" {
   volume_id   = aws_ebs_volume.vault_data[each.key].id
   instance_id = aws_instance.this[each.key].id
 }
+
+output "ec2_security_group_id" {
+  description = "Security group ID of the Vault EC2 instances"
+  value       = aws_security_group.ec2.id
+}

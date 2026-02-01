@@ -8,9 +8,10 @@ resource "helm_release" "envoy_gateway" {
   repository = "oci://docker.io/envoyproxy"
   chart      = "gateway-helm"
   version    = "v1.6.3"
+  wait       = false
 
   depends_on = [
-    module.karpenter
+    module.eks
   ]
 }
 

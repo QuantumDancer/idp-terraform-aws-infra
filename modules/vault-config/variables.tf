@@ -19,3 +19,27 @@ variable "cloudflare_api_token" {
   sensitive   = true
 }
 
+
+variable "grafana_admin_user" {
+  description = "Grafana admin username"
+  type        = string
+  default     = "admin"
+}
+
+variable "grafana_admin_password" {
+  description = "Grafana admin password"
+  type        = string
+  sensitive   = true
+}
+
+variable "grafana_database_username" {
+  description = "Grafana database username"
+  type        = string
+  default     = "grafana"
+}
+
+variable "grafana_database_password" {
+  description = "Grafana database password"
+  type        = string
+  sensitive   = true
+}

@@ -25,3 +25,15 @@ variable "cloudflare_api_token" {
   type        = string
   sensitive   = true
 }
+
+variable "grafana_admin_password" {
+  description = ""
+  type        = string
+  sensitive   = true
+}
+
+variable "grafana_database_password" {
+  description = ""
+  type        = string
+  sensitive   = true
+}

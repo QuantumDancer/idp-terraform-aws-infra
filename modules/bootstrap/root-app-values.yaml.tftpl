@@ -1,0 +1,28 @@
+applications:
+  platform-root-app:
+    namespace: ${namespace}
+    project: default
+    source:
+      repoURL: ${repo_url}
+      targetRevision: ${target_revision}
+      path: ${path}
+      helm:
+        releaseName: platform-apps
+        parameters:
+          - name: environment
+            value: ${environment}
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: ${namespace}
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+      syncOptions:
+        - CreateNamespace=true
+      retry:
+        limit: 5
+        backoff:
+          duration: 5s
+          factor: 2
+          maxDuration: 3m

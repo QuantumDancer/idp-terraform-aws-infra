@@ -107,4 +107,9 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
       }
     }
   }
+
+  # Required for proper cleanup order
+  depends_on = [
+    kubernetes_manifest.karpenter_node_class
+  ]
 }

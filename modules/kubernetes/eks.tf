@@ -83,6 +83,27 @@ module "eks" {
         }
       ]
     }
+    ebs_csi_controller = {
+      selectors = [
+        {
+          namespace = "kube-system"
+          labels = {
+            app = "ebs-csi-controller"
+          }
+        }
+      ]
+    }
+    envoy_certgen = {
+      selectors = [
+        {
+          namespace = "envoy-gateway-system"
+          labels = {
+            app = "certgen"
+          }
+        }
+      ]
+    }
+
   }
 
   upgrade_policy = {

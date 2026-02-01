@@ -11,6 +11,21 @@ resource "kubernetes_namespace_v1" "gateway" {
   }
 }
 
+resource "kubernetes_manifest" "gatewayclass_eg" {
+  manifest = {
+    apiVersion = "gateway.networking.k8s.io/v1"
+    kind       = "GatewayClass"
+
+    metadata = {
+      name = "eg"
+    }
+
+    spec = {
+      controllerName = "gateway.envoyproxy.io/gatewayclass-controller"
+    }
+  }
+}
+
 resource "kubernetes_manifest" "gateway_external" {
   manifest = {
     apiVersion = "gateway.networking.k8s.io/v1"
