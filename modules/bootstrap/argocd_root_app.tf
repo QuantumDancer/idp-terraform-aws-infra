@@ -7,11 +7,14 @@ resource "helm_release" "root_app" {
 
   values = [
     templatefile("${path.module}/root-app-values.yaml.tftpl", {
-      repo_url        = var.root_app_repo_url
-      target_revision = var.root_app_target_revision
-      path            = var.root_app_path
-      environment     = var.environment
-      namespace       = local.namespace
+      repo_url                   = var.root_app_repo_url
+      target_revision            = var.root_app_target_revision
+      path                       = var.root_app_path
+      environment                = var.environment
+      namespace                  = local.namespace
+      aws_region                 = data.aws_region.current.region
+      loki_s3_bucket_name_chunks = aws_s3_bucket.loki_chunks.id
+      loki_s3_bucket_name_ruler  = aws_s3_bucket.loki_ruler.id
     })
   ]
 
@@ -26,6 +29,9 @@ resource "time_sleep" "root_app_wait_after_delete" {
   destroy_duration = "5m"
 
   depends_on = [
-    helm_release.argocd
+    helm_release.argocd,
+    aws_s3_bucket.loki_chunks,
+    aws_s3_bucket.loki_ruler,
+    aws_eks_pod_identity_association.loki
   ]
 }

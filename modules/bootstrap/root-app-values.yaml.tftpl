@@ -11,6 +11,12 @@ applications:
         parameters:
           - name: environment
             value: ${environment}
+          - name: awsRegion
+            value: ${aws_region}
+          - name: lokiStorageBucketNameChunks
+            value: ${loki_s3_bucket_name_chunks}
+          - name: lokiStorageBucketNameRuler
+            value: ${loki_s3_bucket_name_ruler}
     destination:
       server: https://kubernetes.default.svc
       namespace: ${namespace}
