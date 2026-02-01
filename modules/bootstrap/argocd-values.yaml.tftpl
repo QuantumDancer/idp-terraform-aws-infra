@@ -24,8 +24,36 @@ configs:
   params:
     # Allow insecure connections since TLS is terminated at the Gateway
     server.insecure: true
+  # https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/identity-center/
+  # https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/
+  rbac:
+    # NOTE: ArgoCD uses Casbin for RBAC evaluation, and Casbin's CSV parser does not support inline comments.
+    # Therefore, group IDs are commented outside of the CSV.
+    #
+    # 836428d2-d0e1-7084-b784-941148ac8142 -> PlatformEngineers
+    policy.csv: |
+      g, 836428d2-d0e1-7084-b784-941148ac8142, role:admin
   cm:
-    url: ${argocd_url}
+    url: https://${argocd_url}
+    # https://argo-cd.readthedocs.io/en/stable/faq/#how-to-disable-admin-user
+    admin.enabled: "false"
+    # https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/identity-center/
+    dex.config: |
+      logger:
+        level: debug
+        format: json
+      connectors:
+      - type: saml
+        id: aws
+        name: "AWS IAM Identity Center"
+        config:
+          ssoURL: "${argocd_sso_url}"
+          caData: "${argocd_sso_ca_cert}"
+          entityIssuer: https://${argocd_url}/api/dex/callback
+          redirectURI: https://${argocd_url}/api/dex/callback
+          usernameAttr: email
+          emailAttr: email
+          groupsAttr: groups
     # Crossplane configuration: https://docs.crossplane.io/latest/guides/crossplane-with-argo-cd/
     application.resourceTrackingMethod: annotation
     resource.customizations: |

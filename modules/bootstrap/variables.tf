@@ -13,6 +13,17 @@ variable "argocd_url" {
   type        = string
 }
 
+variable "argocd_sso_url" {
+  description = "IAM Identity Center SAML issuer URL for ArgoCD SSO"
+  type        = string
+  sensitive   = true
+}
+
+variable "argocd_sso_ca_cert" {
+  description = "IAM Identity Center Certificate"
+  type        = string
+}
+
 variable "root_app_repo_url" {
   description = "Git repository URL for ArgoCD applications"
   type        = string

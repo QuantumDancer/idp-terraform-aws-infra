@@ -9,7 +9,9 @@ resource "helm_release" "argocd" {
 
   values = [
     templatefile("${path.module}/argocd-values.yaml.tftpl", {
-      argocd_url = var.argocd_url
+      argocd_url         = var.argocd_url
+      argocd_sso_url     = var.argocd_sso_url
+      argocd_sso_ca_cert = var.argocd_sso_ca_cert
     })
   ]
 
