@@ -51,4 +51,13 @@ resource "aws_eks_addon" "ebs_csi" {
   service_account_role_arn    = aws_iam_role.ebs_csi.arn
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "OVERWRITE"
+
+  # The ebs_csi_controller Fargate profile needs to be ready before the
+  # aws-ebs-csi-driver addon gets added. If the addon gets added before
+  # the Fargate profile is ready, ebs-csi-controller pods will be stuck
+  # in deployment, because the Fargate profile needs to be ready before
+  # the pods are created.
+  depends_on = [
+    module.eks
+  ]
 }
