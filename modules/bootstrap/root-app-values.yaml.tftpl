@@ -2,6 +2,7 @@ applications:
   platform-root-app:
     namespace: ${namespace}
     project: default
+    # https://argo-cd.readthedocs.io/en/latest/user-guide/app_deletion/
     finalizers:
       - resources-finalizer.argocd.argoproj.io
     source:
