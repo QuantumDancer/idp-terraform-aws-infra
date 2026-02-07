@@ -9,6 +9,9 @@ redis-ha:
 
 controller:
   replicas: 2
+  pdb:
+    enabled: true
+    maxUnavailable: 1
   metrics:
     enabled: true
     serviceMonitor:
@@ -204,6 +207,9 @@ configs:
       ignoreAggregatedRoles: true
 
 server:
+  pdb:
+    enabled: true
+    maxUnavailable: 1
   autoscaling:
     enabled: true
     minReplicas: 2
@@ -231,6 +237,9 @@ server:
           targetLabel: namespace
 
 repoServer:
+  pdb:
+    enabled: true
+    maxUnavailable: 1
   autoscaling:
     enabled: true
     minReplicas: 2
@@ -279,3 +288,6 @@ repoServer:
 
 applicationSet:
   replicas: 2
+  pdb:
+    enabled: true
+    maxUnavailable: 1
