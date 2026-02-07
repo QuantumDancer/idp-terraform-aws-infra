@@ -20,12 +20,21 @@ resource "helm_release" "argocd" {
   ]
 }
 
-# Give ArgoCD some time to clean up after itself before the Karpenter NodePool and StorageClass are deleted.
+# All resources listed here are kept alive until after ArgoCD is fully removed,
+# preventing Terraform from tearing down infrastructure that ArgoCD-managed apps
+# still need during the root-app cleanup window.
 resource "time_sleep" "argocd_wait_after_delete" {
   destroy_duration = "1m"
 
   depends_on = [
     kubernetes_manifest.karpenter_node_pool,
-    kubernetes_storage_class_v1.gp3
+    kubernetes_storage_class_v1.gp3,
+    helm_release.metrics_server,
+    kubernetes_manifest.gateway_external,
+    kubernetes_manifest.gatewayclass_eg,
+    kubernetes_namespace_v1.gateway,
+    aws_s3_bucket.loki_chunks,
+    aws_s3_bucket.loki_ruler,
+    aws_eks_pod_identity_association.loki,
   ]
 }

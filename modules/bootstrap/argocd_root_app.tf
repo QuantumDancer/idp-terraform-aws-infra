@@ -26,12 +26,9 @@ resource "helm_release" "root_app" {
 
 # Give apps some time to clean up after themselves before ArgoCD is deleted.
 resource "time_sleep" "root_app_wait_after_delete" {
-  destroy_duration = "5m"
+  destroy_duration = "1m"
 
   depends_on = [
     helm_release.argocd,
-    aws_s3_bucket.loki_chunks,
-    aws_s3_bucket.loki_ruler,
-    aws_eks_pod_identity_association.loki
   ]
 }
