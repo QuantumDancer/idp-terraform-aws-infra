@@ -100,7 +100,7 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
       }
       disruption = {
         consolidationPolicy = "WhenEmptyOrUnderutilized"
-        consolidateAfter    = "5m"
+        consolidateAfter    = "2m"
         budgets = [{
           nodes = "10%"
         }]
