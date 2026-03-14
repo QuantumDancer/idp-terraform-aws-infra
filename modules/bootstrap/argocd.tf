@@ -15,6 +15,8 @@ resource "helm_release" "argocd" {
     })
   ]
 
+  # On destroy, Terraform deletes ArgoCD first, then the time_sleep delay keeps
+  # dependent infrastructure alive while ArgoCD-managed apps clean up.
   depends_on = [
     time_sleep.argocd_wait_after_delete
   ]

@@ -18,7 +18,8 @@ resource "helm_release" "root_app" {
     })
   ]
 
-  # Required for proper cleanup order
+  # On destroy, Terraform deletes the root app first, then the time_sleep delay
+  # gives ArgoCD-managed child apps time to finalize their own cleanup.
   depends_on = [
     time_sleep.root_app_wait_after_delete
   ]

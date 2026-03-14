@@ -37,6 +37,7 @@ resource "kubernetes_manifest" "gateway_external" {
     }
 
     spec = {
+      # "eg" = Envoy Gateway, the conventional GatewayClass name from the Envoy Gateway project
       gatewayClassName = "eg"
 
       listeners = [

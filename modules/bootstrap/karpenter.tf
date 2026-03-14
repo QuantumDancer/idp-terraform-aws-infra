@@ -8,6 +8,10 @@ resource "kubernetes_manifest" "karpenter_node_class" {
       name = "default"
     }
     spec = {
+      # Bottlerocket: minimal, immutable OS purpose-built for containers; reduces attack surface and patching burden
+      # https://docs.aws.amazon.com/eks/latest/userguide/eks-optimized-ami-bottlerocket.html
+      # In production, this should be pinned to a specific version to avoid unplanned node replacement
+      # https://karpenter.sh/docs/tasks/managing-amis/
       amiSelectorTerms = [
         {
           alias = "bottlerocket@latest"
@@ -51,17 +55,15 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
             name  = "default"
           }
           requirements = [
-            # From Example
             {
               key      = "karpenter.k8s.aws/instance-category"
               operator = "In"
-              values   = ["c", "m", "r", "t"] # Added t
+              values   = ["c", "m", "r", "t"]
             },
             {
               key      = "karpenter.k8s.aws/instance-cpu"
               operator = "In"
-              # values   = ["4", "8", "16", "32"]
-              values = ["1", "2", "4", "8", "16"]
+              values   = ["1", "2", "4", "8", "16"]
             },
             {
               key      = "karpenter.k8s.aws/instance-hypervisor"
@@ -73,12 +75,12 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
               operator = "Gt"
               values   = ["2"]
             },
-            # Custom additions
             {
               key      = "karpenter.sh/capacity-type"
               operator = "In"
               values   = ["spot", "on-demand"]
             },
+            # ARM64 instances offer better price/performance; all workloads are multi-arch compatible
             {
               key      = "kubernetes.io/arch"
               operator = "In"
@@ -95,7 +97,7 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
         }
       }
       limits = {
-        # cpu = "1000"
+        # Cost guardrail: cap total cluster CPU to prevent runaway scaling
         cpu = "100"
       }
       disruption = {
@@ -108,7 +110,7 @@ resource "kubernetes_manifest" "karpenter_node_pool" {
     }
   }
 
-  # Required for proper cleanup order
+  # NodePool references the EC2NodeClass; must be destroyed before it
   depends_on = [
     kubernetes_manifest.karpenter_node_class
   ]
