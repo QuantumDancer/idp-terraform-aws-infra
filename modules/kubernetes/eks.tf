@@ -51,7 +51,9 @@ module "eks" {
       before_compute = true
       configuration_values = jsonencode({
         env = {
-          # Reference docs https://docs.aws.amazon.com/eks/latest/userguide/cni-increase-ip-addresses.html
+          # Prefix delegation assigns /28 prefixes to ENIs instead of individual IPs,
+          # increasing pod density per node from ~29 to ~110 for most instance types
+          # https://docs.aws.amazon.com/eks/latest/userguide/cni-increase-ip-addresses.html
           ENABLE_PREFIX_DELEGATION = "true"
           WARM_PREFIX_TARGET       = "1"
         }
@@ -62,8 +64,9 @@ module "eks" {
   vpc_id     = var.vpc_id
   subnet_ids = var.subnet_ids
 
-  # Fargate profiles use the cluster primary security group
-  # Therefore these are not used and can be skipped
+  # Fargate pods and Karpenter-provisioned nodes both use the cluster primary
+  # security group (Karpenter discovers it via karpenter.sh/discovery tag),
+  # so no additional module-managed security groups are needed
   create_security_group      = false
   create_node_security_group = false
 
@@ -111,14 +114,8 @@ module "eks" {
   }
 
   tags = {
-    # NOTE - if creating multiple security groups with this module, only tag the
-    # security group that Karpenter should utilize with the following tag
-    # (i.e. - at most, only one security group should have this tag in your account)
+    # Propagated to the cluster's primary security group and subnets,
+    # allowing Karpenter's EC2NodeClass to auto-discover them
     "karpenter.sh/discovery" = var.cluster_name
   }
 }
-
-# output "configure_kubectl" {
-#   description = "Configure kubectl: make sure you're logged in with the correct AWS profile and run the following command to update your kubeconfig"
-#   value       = "aws eks --region ${local.region} update-kubeconfig --name ${module.eks.cluster_name}"
-# }

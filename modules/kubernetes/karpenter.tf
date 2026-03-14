@@ -49,17 +49,14 @@ module "karpenter" {
   cluster_name = module.eks.cluster_name
   namespace    = local.namespace
 
-  # Name needs to match role name passed to the EC2NodeClass
+  # Must match the role name in the EC2NodeClass (modules/bootstrap/karpenter.tf)
+  # to allow Karpenter-provisioned nodes to use this IAM role
   node_iam_role_use_name_prefix = false
   node_iam_role_name            = var.cluster_name
 
-  # EKS Fargate does not support pod identity
-  create_pod_identity_association = false
-
-  # Override trust policy to use IRSA instead of Pod Identity
+  # EKS Fargate does not support Pod Identity, so Karpenter uses IRSA instead
+  create_pod_identity_association           = false
   iam_role_override_assume_policy_documents = [data.aws_iam_policy_document.karpenter_controller_assume_role.json]
-
-  # tags = local.tags
 
   depends_on = [
     module.eks
@@ -78,8 +75,10 @@ resource "helm_release" "karpenter" {
   repository_username = data.aws_ecrpublic_authorization_token.token.user_name
   repository_password = data.aws_ecrpublic_authorization_token.token.password
   chart               = "karpenter"
-  version             = "1.8.3" # TODO Convert to variable
-  wait                = false
+  version             = "1.8.3" # TODO: Convert to variable to have different versions on different environments
+  # Don't block Terraform while pods schedule; Karpenter runs on Fargate
+  # which may take time to provision compute
+  wait = false
 
   values = [
     <<-EOT
