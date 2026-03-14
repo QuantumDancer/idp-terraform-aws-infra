@@ -5,6 +5,9 @@ resource "vault_mount" "secrets" {
   description = "KV Version 2 secret engine mount"
 }
 
+# Each consumer gets its own Vault secret path for the Cloudflare token.
+# This allows per-consumer access policies and independent rotation in the future,
+# even though the underlying token value is currently shared.
 resource "vault_kv_secret_v2" "external_dns_cloudflare_api_token" {
   mount = vault_mount.secrets.path
   name  = "idp/platform/external-dns/cloudflare-api-token"
