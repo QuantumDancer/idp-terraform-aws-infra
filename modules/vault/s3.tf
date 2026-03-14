@@ -45,6 +45,7 @@ resource "aws_s3_bucket_public_access_block" "lb_logs" {
 }
 
 # trivy:ignore:AVD-AWS-0132 (HIGH): Bucket does not encrypt data with a customer managed key
+# SSE-S3 is sufficient for ALB access logs; CMK adds cost without meaningful security benefit here.
 resource "aws_s3_bucket_server_side_encryption_configuration" "lb_logs" {
   bucket = aws_s3_bucket.lb_logs.id
 

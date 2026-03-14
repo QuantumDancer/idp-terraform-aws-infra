@@ -4,6 +4,7 @@
 # while for production the maximum of 30 days should be used.
 
 # trivy:ignore:AVD-AWS-0098 (LOW): Secret explicitly uses the default key.
+# AWS-managed key is sufficient for this project
 resource "aws_secretsmanager_secret" "cloudflare_token" {
   name_prefix             = "vault-certbot-cloudflare-"
   description             = "Cloudflare API token for Vault certificate management"
@@ -16,6 +17,7 @@ resource "aws_secretsmanager_secret_version" "cloudflare_token" {
 }
 
 # trivy:ignore:AVD-AWS-0098 (LOW): Secret explicitly uses the default key.
+# AWS-managed key is sufficient for this project
 resource "aws_secretsmanager_secret" "vault_root_token" {
   name_prefix             = "vault-root-token-"
   description             = "Vault root token for Terraform provider authentication"

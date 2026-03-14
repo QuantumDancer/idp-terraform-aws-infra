@@ -8,6 +8,7 @@ resource "cloudflare_dns_record" "this" {
 }
 
 # trivy:ignore:AVD-AWS-0053 (HIGH): Load balancer is exposed publicly.
+# Vault must be publicly accessible for external clients
 resource "aws_lb" "this" {
   name                       = "vault"
   internal                   = false
@@ -35,8 +36,9 @@ resource "aws_lb_listener" "this" {
   load_balancer_arn = aws_lb.this.arn
   port              = 443
   protocol          = "HTTPS"
-  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = aws_acm_certificate_validation.lb.certificate_arn
+  # Require TLS 1.2 minimum with TLS 1.3 preferred
+  ssl_policy      = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn = aws_acm_certificate_validation.lb.certificate_arn
 
   default_action {
     type             = "forward"
@@ -73,7 +75,6 @@ resource "aws_lb_target_group_attachment" "this" {
   target_id        = each.value.id
 }
 
-# Dedicated security group to manage access for load balancer nodes
 resource "aws_security_group" "lb" {
   name        = "vault-lb"
   description = "Allow access to HashiCorp Vault cluster"

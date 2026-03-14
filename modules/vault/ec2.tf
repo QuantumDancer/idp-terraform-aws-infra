@@ -15,7 +15,8 @@ locals {
   vault_nodes = {
     1 = {
       subnet_index = 0
-      private_ip   = cidrhost(var.private_subnet_cidrs[0], 10)
+      # Host index 10 avoids AWS-reserved IPs (0-4) and leaves room for other fixed-IP resources
+      private_ip = cidrhost(var.private_subnet_cidrs[0], 10)
     }
     2 = {
       subnet_index = 1
@@ -26,6 +27,7 @@ locals {
       private_ip   = cidrhost(var.private_subnet_cidrs[2], 10)
     }
   }
+  # Node 1 is the initial Raft leader; other nodes join against it during bootstrap
   leader_ip = local.vault_nodes[1].private_ip
 }
 
@@ -44,7 +46,6 @@ resource "aws_vpc_security_group_egress_rule" "ec2_internet_access" {
   ip_protocol       = "-1"
 }
 
-# Allow ALB to reach Vault API port for health checks and traffic forwarding
 resource "aws_vpc_security_group_ingress_rule" "ec2_from_lb" {
   description                  = "Allow traffic from ALB to Vault API"
   security_group_id            = aws_security_group.ec2.id
@@ -54,7 +55,6 @@ resource "aws_vpc_security_group_ingress_rule" "ec2_from_lb" {
   to_port                      = 8200
 }
 
-# Allow Vault nodes to communicate with each other for Raft cluster
 resource "aws_vpc_security_group_ingress_rule" "ec2_raft_cluster" {
   description                  = "Allow Raft cluster communication between Vault nodes"
   security_group_id            = aws_security_group.ec2.id
@@ -64,7 +64,6 @@ resource "aws_vpc_security_group_ingress_rule" "ec2_raft_cluster" {
   to_port                      = 8201
 }
 
-# Allow Vault nodes to reach each other's API for raft join
 resource "aws_vpc_security_group_ingress_rule" "ec2_api_cluster" {
   description                  = "Allow API communication between Vault nodes for raft join"
   security_group_id            = aws_security_group.ec2.id
@@ -126,9 +125,7 @@ resource "aws_instance" "this" {
   vpc_security_group_ids = [aws_security_group.ec2.id]
   iam_instance_profile   = aws_iam_instance_profile.this.name
 
-  # Ensure block devices are encrypted
-  # https://avd.aquasec.com/misconfig/aws/ec2/avd-aws-0131/#Terraform
-
+  # https://avd.aquasec.com/misconfig/aws/ec2/avd-aws-0131/
   root_block_device {
     encrypted = true
   }
@@ -159,6 +156,7 @@ resource "aws_instance" "this" {
 # Vault data is kept on a separate EBS volume not tied to the lifecycle of the EC2 instances.
 # This allows for replacement of the EC2 instance without losing data
 # trivy:ignore:AVD-AWS-0027 (LOW): EBS volume does not use a customer-managed KMS key.
+# AWS-managed encryption is sufficient; Vault encrypts data at rest itself.
 resource "aws_ebs_volume" "vault_data" {
   for_each = local.vault_nodes
 
